@@ -71,3 +71,26 @@ dependencies {
     compileOnly("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 }
+
+// The PNG icon is binary and cannot be pushed through the text-only
+// connector, so generate it during the build instead.
+tasks.register("generateLauncherIcon") {
+    doLast {
+        val out = file("res/mipmap-xxxhdpi/ic_launcher.png")
+        if (!out.exists()) {
+            out.parentFile.mkdirs()
+            val img = java.awt.image.BufferedImage(192, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val g = img.createGraphics()
+            g.color = java.awt.Color.decode("#7c3aed")
+            g.fillRect(0, 0, 192, 192)
+            g.color = java.awt.Color.WHITE
+            g.font = java.awt.Font("SansSerif", java.awt.Font.BOLD, 110)
+            val fm = g.fontMetrics
+            g.drawString("Y", (192 - fm.stringWidth("Y")) / 2, (192 - fm.height) / 2 + fm.ascent)
+            g.dispose()
+            javax.imageio.ImageIO.write(img, "png", out)
+        }
+    }
+}
+tasks.matching { it.name.startsWith("process") && it.name.endsWith("Resources") }
+    .configureEach { dependsOn("generateLauncherIcon") }
