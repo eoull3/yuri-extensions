@@ -73,58 +73,16 @@ dependencies {
 }
 
 // The PNG icon is binary and cannot be pushed through the text-only
-// connector, so generate it during the build instead. Pure-Kotlin PNG
-// writer: java.awt is not available in the Gradle Kotlin DSL script
-// classpath, so AWT-based generation fails to compile in CI.
+// connector, so generate it during the build via a Python script.
+// (Inline generation does not work here: the `java` package is shadowed
+// by the Gradle `java` extension in Kotlin DSL scripts.)
 tasks.register("generateLauncherIcon") {
     doLast {
-        val out = file("res/mipmap-xxxhdpi/ic_launcher.png")
-        if (!out.exists()) {
-            out.parentFile.mkdirs()
-            val size = 192
-            val rgb = 0x7c3aed
-            val raw = java.io.ByteArrayOutputStream()
-            for (y in 0 until size) {
-                raw.write(0)
-                for (x in 0 until size) {
-                    val inner = x in 56..135 && y in 56..135
-                    val px = if (inner) 0xffffff else rgb
-                    raw.write((px shr 16) and 0xff)
-                    raw.write((px shr 8) and 0xff)
-                    raw.write(px and 0xff)
-                    raw.write(0xff)
-                }
-            }
-            val deflater = java.util.zip.Deflater()
-            deflater.setInput(raw.toByteArray())
-            deflater.finish()
-            val comp = ByteArray(raw.size() + 1024)
-            val compLen = deflater.deflate(comp)
-            deflater.end()
-            fun chunk(type: String, data: ByteArray): ByteArray {
-                val baos = java.io.ByteArrayOutputStream()
-                val dos = java.io.DataOutputStream(baos)
-                dos.writeInt(data.size)
-                dos.writeBytes(type)
-                dos.write(data)
-                val crc = java.util.zip.CRC32()
-                crc.update(type.toByteArray(Charsets.US_ASCII))
-                crc.update(data)
-                dos.writeInt(crc.value.toInt())
-                dos.flush()
-                return baos.toByteArray()
-            }
-            val ihdr = java.nio.ByteBuffer.allocate(13)
-                .putInt(size).putInt(size)
-                .put(8).put(6).put(0).put(0).put(0)
-                .array()
-            val png = java.io.ByteArrayOutputStream()
-            png.write(byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
-            png.write(chunk("IHDR", ihdr))
-            png.write(chunk("IDAT", comp.copyOf(compLen)))
-            png.write(chunk("IEND", ByteArray(0)))
-            out.writeBytes(png.toByteArray())
-        }
+        val script = rootProject.file("scripts/generate_icons.py")
+        val process = ProcessBuilder("python3", script.absolutePath, rootProject.projectDir.absolutePath)
+            .inheritIO()
+            .start()
+        check(process.waitFor() == 0) { "generate_icons.py failed" }
     }
 }
 tasks.matching { it.name.startsWith("process") && it.name.endsWith("Resources") }
