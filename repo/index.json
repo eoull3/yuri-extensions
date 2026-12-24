@@ -1,7 +1,7 @@
 {
   "name": "Eclipsyn Yuri",
   "badgeLabel": "YURI",
-  "signingKey": "75334cd12169a4a73442af273dba11ed84f01a09e3d6a8349c7ebdb01c71bf66",
+  "signingKey": "2889bcf12ab1e30418b43ac54952fc2c6816f51ab96d4ae54c40dcd3f0796bcd",
   "contact": {
     "website": "https://github.com/eoull3/yuri-extensions"
   },
@@ -17,8 +17,8 @@
           "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurimoonsub.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -38,8 +38,8 @@
           "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/nijitranslations.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106002",
-        "versionName": "1.6.2",
+        "versionCode": "106003",
+        "versionName": "1.6.3",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
@@ -59,8 +59,8 @@
           "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurivan.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106001",
-        "versionName": "1.6.1",
+        "versionCode": "106002",
+        "versionName": "1.6.2",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
