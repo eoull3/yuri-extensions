@@ -116,7 +116,7 @@ class YuriVan : HttpSource() {
             val title = extractTitle(anchor, card) ?: continue
             val cover = card.select("img").firstNotNullOfOrNull { img ->
                 imgUrl(img)?.takeIf { "img.yurivan.com" in it }
-            } ?: anchor.select("img").firstNotNullOfOrNull { imgUrl(it) }
+            } ?: continue
 
             mangas.getOrPut(uuid) {
                 SManga.create().apply {
@@ -125,6 +125,11 @@ class YuriVan : HttpSource() {
                     thumbnail_url = cover
                 }
             }
+        }
+        // Story links without any real card means we got a gate/sign-up page.
+        val bodyText = doc.body().text()
+        if (mangas.isEmpty() && (GATE_TITLES.any { it in bodyText } || doc.select("a[href*=/story/]").isNotEmpty())) {
+            throw Exception(GATE_MESSAGE)
         }
         val hasNext = !singlePage && mangas.isNotEmpty() &&
             doc.select("a[href*=page=${page + 1}]").isNotEmpty()
@@ -152,12 +157,12 @@ class YuriVan : HttpSource() {
         )
         for (candidate in candidates) {
             val cleaned = candidate.trim()
-            if (cleaned.isNotBlank() && !cleaned.startsWith("Page ")) return cleaned
+            if (cleaned.isNotBlank() && !cleaned.startsWith("Page ") && cleaned !in GATE_TITLES) return cleaned
         }
         // Fall back to the longest text node in the card that is not a
         // counter/badge line.
         return card.select("*").map { it.ownText().trim() }
-            .filter { it.length >= 2 && !COUNTER_REGEX.matches(it) && it !in NON_MANGA_BADGES }
+            .filter { it.length >= 2 && !COUNTER_REGEX.matches(it) && it !in NON_MANGA_BADGES && it !in GATE_TITLES }
             .maxByOrNull { it.length }
     }
 
@@ -281,10 +286,7 @@ class YuriVan : HttpSource() {
             response.body.string()
         }
         if ("/age-gate" in body && "story/" !in body) {
-            throw Exception(
-                "الموقع يطلب تأكيد العمر (18+). افتح موقع المصدر من داخل التطبيق، " +
-                    "حلّ تحقق Cloudflare واضغط «دخول» في بوابة العمر مرة واحدة، ثم أعد المحاولة",
-            )
+            throw Exception(GATE_MESSAGE)
         }
         return body
     }
@@ -319,6 +321,11 @@ class YuriVan : HttpSource() {
             """https:(?:\\?/){2}img\.yurivan\.com[^\s"'<>]+?0_\d+\.(?:jpg|jpeg|png|webp)""",
         )
         private val PAGE_INDEX_REGEX = Regex("""/0_(\d+)\.""")
+
+        private val GATE_TITLES = setOf("إنشاء حساب مجاني")
+        private const val GATE_MESSAGE =
+            "ظهرت صفحة تحقق أو تسجيل بدل المحتوى. افتح موقع المصدر من داخل التطبيق، " +
+                "حلّ تحقق Cloudflare وبوابة العمر (وسجّل الدخول إن طلب الموقع)، ثم أعد المحاولة"
 
         // Type badges for non-manga works (video / text) on cards.
         private val NON_MANGA_BADGES = listOf("فيديو", "نص")
