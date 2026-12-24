@@ -1,0 +1,55 @@
+{
+  "name": "Eclipsyn Yuri",
+  "badgeLabel": "YURI",
+  "signingKey": "4c4c88bc84b6345faa0485affcc51cb02af73edf582ff7bb4028efd4436c1d65",
+  "contact": {
+    "website": "https://github.com/eoull3/yuri-extensions"
+  },
+  "iconUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/icon/yurimoonsub.png",
+  "extensionList": {
+    "extensions": [
+      {
+        "name": "YuriMoonSub",
+        "packageName": "eu.kanade.tachiyomi.extension.ar.yurimoonsub",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurimoonsub.apk",
+          "iconUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/icon/yurimoonsub.png",
+          "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurimoonsub.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "1683687206447702520",
+            "name": "YuriMoonSub",
+            "language": "ar",
+            "homeUrl": "https://yurimoonsub.blogspot.com"
+          }
+        ]
+      },
+      {
+        "name": "Niji Translations",
+        "packageName": "eu.kanade.tachiyomi.extension.ar.nijitranslations",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/nijitranslations.apk",
+          "iconUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/icon/nijitranslations.png",
+          "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/nijitranslations.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "2102294221965772686",
+            "name": "Niji Translations",
+            "language": "ar",
+            "homeUrl": "https://niji-translations.com"
+          }
+        ]
+      }
+    ]
+  }
+}
