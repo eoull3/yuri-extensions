@@ -73,22 +73,57 @@ dependencies {
 }
 
 // The PNG icon is binary and cannot be pushed through the text-only
-// connector, so generate it during the build instead.
+// connector, so generate it during the build instead. Pure-Kotlin PNG
+// writer: java.awt is not available in the Gradle Kotlin DSL script
+// classpath, so AWT-based generation fails to compile in CI.
 tasks.register("generateLauncherIcon") {
     doLast {
         val out = file("res/mipmap-xxxhdpi/ic_launcher.png")
         if (!out.exists()) {
             out.parentFile.mkdirs()
-            val img = java.awt.image.BufferedImage(192, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            val g = img.createGraphics()
-            g.color = java.awt.Color.decode("#2563eb")
-            g.fillRect(0, 0, 192, 192)
-            g.color = java.awt.Color.WHITE
-            g.font = java.awt.Font("SansSerif", java.awt.Font.BOLD, 110)
-            val fm = g.fontMetrics
-            g.drawString("Y", (192 - fm.stringWidth("Y")) / 2, (192 - fm.height) / 2 + fm.ascent)
-            g.dispose()
-            javax.imageio.ImageIO.write(img, "png", out)
+            val size = 192
+            val rgb = 0x2563eb
+            val raw = java.io.ByteArrayOutputStream()
+            for (y in 0 until size) {
+                raw.write(0)
+                for (x in 0 until size) {
+                    val inner = x in 56..135 && y in 56..135
+                    val px = if (inner) 0xffffff else rgb
+                    raw.write((px shr 16) and 0xff)
+                    raw.write((px shr 8) and 0xff)
+                    raw.write(px and 0xff)
+                    raw.write(0xff)
+                }
+            }
+            val deflater = java.util.zip.Deflater()
+            deflater.setInput(raw.toByteArray())
+            deflater.finish()
+            val comp = ByteArray(raw.size() + 1024)
+            val compLen = deflater.deflate(comp)
+            deflater.end()
+            fun chunk(type: String, data: ByteArray): ByteArray {
+                val baos = java.io.ByteArrayOutputStream()
+                val dos = java.io.DataOutputStream(baos)
+                dos.writeInt(data.size)
+                dos.writeBytes(type)
+                dos.write(data)
+                val crc = java.util.zip.CRC32()
+                crc.update(type.toByteArray(Charsets.US_ASCII))
+                crc.update(data)
+                dos.writeInt(crc.value.toInt())
+                dos.flush()
+                return baos.toByteArray()
+            }
+            val ihdr = java.nio.ByteBuffer.allocate(13)
+                .putInt(size).putInt(size)
+                .put(8).put(6).put(0).put(0).put(0)
+                .array()
+            val png = java.io.ByteArrayOutputStream()
+            png.write(byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+            png.write(chunk("IHDR", ihdr))
+            png.write(chunk("IDAT", comp.copyOf(compLen)))
+            png.write(chunk("IEND", ByteArray(0)))
+            out.writeBytes(png.toByteArray())
         }
     }
 }
