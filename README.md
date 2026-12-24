@@ -20,6 +20,10 @@ https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/index.pb
   بحث وفلاتر تصنيف/حالة من وسوم الموقع.
 - **Niji Translations** (عربي، NSFW): https://niji-translations.com
   مانجا يوري مترجمة؛ تُستبعد أعمال الأنمي (الفيديو) من القوائم والبحث.
+- **YuriVan** (NSFW، صور فقط): https://www.yurivan.com/ar
+  الصور بلغتها الأصلية (غالبًا إنجليزية)؛ العربية في الموقع طبقة نص (captions)
+  لا تصل لقارئ Tachimanga. أول فتح يحتاج حل تحقق Cloudflare وبوابة العمر 18+
+  من داخل التطبيق مرة واحدة.
 
 ## البناء
 

@@ -49,6 +49,27 @@
             "homeUrl": "https://niji-translations.com"
           }
         ]
+      },
+      {
+        "name": "YuriVan",
+        "packageName": "eu.kanade.tachiyomi.extension.ar.yurivan",
+        "resources": {
+          "apkUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurivan.apk",
+          "iconUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/icon/yurivan.png",
+          "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/yurivan.jar"
+        },
+        "extensionLib": "1.6",
+        "versionCode": "106001",
+        "versionName": "1.6.1",
+        "contentWarning": "CONTENT_WARNING_NSFW",
+        "sources": [
+          {
+            "id": "3673792149155180387",
+            "name": "YuriVan",
+            "language": "ar",
+            "homeUrl": "https://www.yurivan.com/ar"
+          }
+        ]
       }
     ]
   }

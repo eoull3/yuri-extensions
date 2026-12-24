@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "yuri-extensions"
 include(":src:ar:yurimoonsub")
 include(":src:ar:nijitranslations")
+include(":src:ar:yurivan")

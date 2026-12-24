@@ -58,6 +58,27 @@ STORE = {
                     }
                 ],
             },
+            {
+                "name": "YuriVan",
+                "packageName": "eu.kanade.tachiyomi.extension.ar.yurivan",
+                "resources": {
+                    "apkUrl": f"{BASE}/apk/yurivan.apk",
+                    "iconUrl": f"{BASE}/icon/yurivan.png",
+                    "jarUrl": f"{BASE}/apk/yurivan.jar",
+                },
+                "extensionLib": "1.6",
+                "versionCode": "106001",
+                "versionName": "1.6.1",
+                "contentWarning": "CONTENT_WARNING_NSFW",
+                "sources": [
+                    {
+                        "id": "3673792149155180387",
+                        "name": "YuriVan",
+                        "language": "ar",
+                        "homeUrl": "https://www.yurivan.com/ar",
+                    }
+                ],
+            },
         ]
     },
 }
