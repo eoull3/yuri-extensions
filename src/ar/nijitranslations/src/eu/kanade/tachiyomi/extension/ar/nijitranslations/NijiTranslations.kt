@@ -49,13 +49,36 @@ class NijiTranslations : HttpSource() {
     override suspend fun getLatestUpdates(page: Int): MangasPage =
         listingPage(page, "latest")
 
-    private suspend fun listingPage(page: Int, orderBy: String): MangasPage {
-        val url = "$baseUrl/manga/" + (if (page > 1) "page/$page/" else "") +
-            "?m_orderby=$orderBy"
-        return parseListing(getDocument(url), page)
+    private suspend fun listingPage(page: Int, orderBy: String): MangasPage =
+        aggregateListing(page) { sitePage ->
+            "$baseUrl/manga/" + (if (sitePage > 1) "page/$sitePage/" else "") +
+                "?m_orderby=$orderBy"
+        }
+
+    /**
+     * The site shows only 12 works per page, and after dropping anime/video
+     * entries a page can shrink to a handful. Fetch several site pages per
+     * app page so the list actually fills up.
+     */
+    private suspend fun aggregateListing(
+        page: Int,
+        urlForSitePage: (Int) -> String,
+    ): MangasPage {
+        val mangas = mutableListOf<SManga>()
+        val seen = mutableSetOf<String>()
+        var sitePage = (page - 1) * SITE_PAGES_PER_APP_PAGE + 1
+        var hasNext = false
+        repeat(SITE_PAGES_PER_APP_PAGE) {
+            val (items, next) = parseListing(getDocument(urlForSitePage(sitePage)), sitePage)
+            items.filter { seen.add(it.url) }.forEach(mangas::add)
+            hasNext = next
+            if (!next) return@repeat
+            sitePage++
+        }
+        return MangasPage(mangas, hasNext)
     }
 
-    private fun parseListing(doc: Document, page: Int): MangasPage {
+    private fun parseListing(doc: Document, page: Int): Pair<List<SManga>, Boolean> {
         // Only manga-type works; `video` items are the anime entries.
         val mangas = doc.select("div.page-item-detail.manga").mapNotNull { item ->
             val link = item.selectFirst(".post-title a") ?: return@mapNotNull null
@@ -66,7 +89,7 @@ class NijiTranslations : HttpSource() {
             }
         }
         val hasNext = doc.select("a[href*=\"/page/${page + 1}/\"]").isNotEmpty()
-        return MangasPage(mangas, hasNext)
+        return mangas to hasNext
     }
 
     // ---------- Search & filters ----------
@@ -76,9 +99,10 @@ class NijiTranslations : HttpSource() {
             .let { if (it == 0) null else GENRES.getOrNull(it - 1) }
 
         if (query.isBlank() && genre != null) {
-            val url = "$baseUrl/manga-genre/${encode(genre)}/" +
-                (if (page > 1) "page/$page/" else "")
-            return parseListing(getDocument(url), page)
+            return aggregateListing(page) { sitePage ->
+                "$baseUrl/manga-genre/${encode(genre)}/" +
+                    (if (sitePage > 1) "page/$sitePage/" else "")
+            }
         }
 
         val searchUrl = baseUrl + (if (page > 1) "/page/$page/" else "/") +
@@ -247,6 +271,7 @@ class NijiTranslations : HttpSource() {
     }
 
     companion object {
+        private const val SITE_PAGES_PER_APP_PAGE = 5
         private const val ANIME_GENRE = "أنمي"
         private val CHAPTER_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
 
