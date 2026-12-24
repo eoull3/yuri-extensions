@@ -1,0 +1,85 @@
+name: Build and publish extensions
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "scripts/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Signing key (secret if set, otherwise generated)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 -d > signingkey.jks
+            PASS="$KEY_PASSWORD"
+          else
+            PASS="$(openssl rand -hex 16)"
+            keytool -genkeypair -keystore signingkey.jks -alias yuri-ext -keyalg RSA -keysize 4096 \
+              -validity 36500 -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Eclipsyn Extensions, O=Eclipsyn, C=SA"
+          fi
+          cat > keystore.properties <<EOF
+          storeFile=signingkey.jks
+          storePassword=$PASS
+          keyAlias=yuri-ext
+          keyPassword=$PASS
+          EOF
+          echo "KEY_PASS=$PASS" >> "$GITHUB_ENV"
+      - name: Build APKs
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          /tmp/gradle-8.14.3/bin/gradle \
+            :src:ar:yurimoonsub:assembleRelease \
+            :src:ar:nijitranslations:assembleRelease --no-daemon
+      - name: Package JARs and publish repo files
+        run: |
+          set -e
+          mkdir -p repo/apk repo/icon
+          for MOD in yurimoonsub nijitranslations; do
+            APK=$(find "src/ar/$MOD/build/outputs/apk/release" -name '*.apk' | head -1)
+            cp "$APK" "repo/apk/$MOD.apk"
+            cp "src/ar/$MOD/res/mipmap-xxxhdpi/ic_launcher.png" "repo/icon/$MOD.png"
+            WORK=$(mktemp -d)
+            mkdir -p "$WORK/jar"
+            CLASSES=$(find "src/ar/$MOD/build" -type d -path '*kotlin-classes/release' | head -1)
+            cp -r "$CLASSES"/* "$WORK/jar/"
+            MOD="$MOD" python3 - <<'PY'
+          import os, pathlib
+          mod = os.environ["MOD"]
+          s = pathlib.Path(f"src/ar/{mod}/AndroidManifest.xml").read_text()
+          s = s.replace(
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
+              f'package="eu.kanade.tachiyomi.extension.ar.{mod}" '
+              'android:versionCode="106001" android:versionName="1.6.1">\n'
+              '    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />',
+          )
+          pathlib.Path("/tmp/jar-manifest.xml").write_text(s)
+          PY
+            cp /tmp/jar-manifest.xml "$WORK/jar/AndroidManifest.xml"
+            cp -r "src/ar/$MOD/res" "$WORK/jar/"
+            (cd "$WORK/jar" && unzip -qo "$GITHUB_WORKSPACE/$APK" resources.arsc)
+            jar --create --file "$WORK/unsigned.jar" -C "$WORK/jar" .
+            jarsigner -keystore signingkey.jks -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
