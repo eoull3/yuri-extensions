@@ -57,8 +57,10 @@ class NijiTranslations : HttpSource() {
 
     /**
      * The site shows only 12 works per page, and after dropping anime/video
-     * entries a page can shrink to a handful. Fetch several site pages per
-     * app page so the list actually fills up.
+     * entries a page can shrink to a handful. The whole archive is only
+     * 10 site pages (112 works, ~86 manga), so fetch all of them per app
+     * page: the full catalogue shows up at once without depending on
+     * scroll-triggered pagination.
      */
     private suspend fun aggregateListing(
         page: Int,
@@ -68,11 +70,20 @@ class NijiTranslations : HttpSource() {
         val seen = mutableSetOf<String>()
         var sitePage = (page - 1) * SITE_PAGES_PER_APP_PAGE + 1
         var hasNext = false
-        repeat(SITE_PAGES_PER_APP_PAGE) {
-            val (items, next) = parseListing(getDocument(urlForSitePage(sitePage)), sitePage)
+        for (i in 0 until SITE_PAGES_PER_APP_PAGE) {
+            val doc = try {
+                getDocument(urlForSitePage(sitePage))
+            } catch (e: Exception) {
+                // Past the last site page (404) or a transient failure after
+                // some pages already loaded: return what we have.
+                if (mangas.isEmpty()) throw e
+                hasNext = false
+                break
+            }
+            val (items, next) = parseListing(doc, sitePage)
             items.filter { seen.add(it.url) }.forEach(mangas::add)
             hasNext = next
-            if (!next) return@repeat
+            if (!next) break
             sitePage++
         }
         return MangasPage(mangas, hasNext)
@@ -88,7 +99,18 @@ class NijiTranslations : HttpSource() {
                 thumbnail_url = item.selectFirst("img")?.imageUrl()
             }
         }
-        val hasNext = doc.select("a[href*=\"/page/${page + 1}/\"]").isNotEmpty()
+        // Page titles look like «الصفحة 5 من 10»; trust that first, then
+        // fall back to pagination links in their possible shapes.
+        val totalPages = TOTAL_PAGES_REGEX.find(doc.title())
+            ?.groupValues?.get(1)?.toIntOrNull()
+        val hasNext = if (totalPages != null) {
+            page < totalPages
+        } else {
+            doc.select(
+                "a.next, a[href*=\"/page/${page + 1}/\"], " +
+                    "a[href*=\"/page/${page + 1}?\"], a[href*=\"paged=${page + 1}\"]",
+            ).isNotEmpty()
+        }
         return mangas to hasNext
     }
 
@@ -122,7 +144,10 @@ class NijiTranslations : HttpSource() {
                 status = parseStatus(item.infoValue("الحاله") ?: item.infoValue("الحالة"))
             }
         }
-        val hasNext = doc.select("a[href*=\"/page/${page + 1}/\"]").isNotEmpty()
+        val hasNext = doc.select(
+            "a.next, a[href*=\"/page/${page + 1}/\"], " +
+                "a[href*=\"/page/${page + 1}?\"], a[href*=\"paged=${page + 1}\"]",
+        ).isNotEmpty()
         return MangasPage(mangas, hasNext)
     }
 
@@ -271,7 +296,8 @@ class NijiTranslations : HttpSource() {
     }
 
     companion object {
-        private const val SITE_PAGES_PER_APP_PAGE = 5
+        private const val SITE_PAGES_PER_APP_PAGE = 10
+        private val TOTAL_PAGES_REGEX = Regex("""من\s+(\d+)""")
         private const val ANIME_GENRE = "أنمي"
         private val CHAPTER_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
 

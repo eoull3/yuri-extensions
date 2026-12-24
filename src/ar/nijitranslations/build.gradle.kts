@@ -20,8 +20,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.ar.nijitranslations"
         minSdk = 26
         targetSdk = 35
-        versionCode = 106003
-        versionName = "1.6.3"
+        versionCode = 106004
+        versionName = "1.6.4"
     }
 
     signingConfigs {

@@ -46,8 +46,8 @@ STORE = {
                     "jarUrl": f"{BASE}/apk/nijitranslations.jar",
                 },
                 "extensionLib": "1.6",
-                "versionCode": "106003",
-                "versionName": "1.6.3",
+                "versionCode": "106004",
+                "versionName": "1.6.4",
                 "contentWarning": "CONTENT_WARNING_NSFW",
                 "sources": [
                     {
