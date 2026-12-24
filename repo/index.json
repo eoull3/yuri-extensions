@@ -1,7 +1,7 @@
 {
   "name": "Eclipsyn Yuri",
   "badgeLabel": "YURI",
-  "signingKey": "2889bcf12ab1e30418b43ac54952fc2c6816f51ab96d4ae54c40dcd3f0796bcd",
+  "signingKey": "ea9d67d5b67ce9557b3150a1aa2e92740febdf3156b6b2eb5a6c78f546fe33b5",
   "contact": {
     "website": "https://github.com/eoull3/yuri-extensions"
   },
@@ -38,8 +38,8 @@
           "jarUrl": "https://raw.githubusercontent.com/eoull3/yuri-extensions/main/repo/apk/nijitranslations.jar"
         },
         "extensionLib": "1.6",
-        "versionCode": "106003",
-        "versionName": "1.6.3",
+        "versionCode": "106004",
+        "versionName": "1.6.4",
         "contentWarning": "CONTENT_WARNING_NSFW",
         "sources": [
           {
