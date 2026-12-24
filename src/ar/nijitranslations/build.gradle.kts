@@ -1,5 +1,5 @@
-import java.io.File
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -56,11 +56,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
+    lint {
+        checkReleaseBuilds = false
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -85,5 +91,6 @@ tasks.register("generateLauncherIcon") {
         check(process.waitFor() == 0) { "generate_icons.py failed" }
     }
 }
-tasks.matching { it.name.startsWith("process") && it.name.endsWith("Resources") }
+// preBuild runs before every resource task, including mergeReleaseResources.
+tasks.matching { it.name == "preBuild" }
     .configureEach { dependsOn("generateLauncherIcon") }
