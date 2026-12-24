@@ -20,8 +20,8 @@ android {
         applicationId = "eu.kanade.tachiyomi.extension.ar.yurivan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 106001
-        versionName = "1.6.1"
+        versionCode = 106002
+        versionName = "1.6.2"
     }
 
     signingConfigs {

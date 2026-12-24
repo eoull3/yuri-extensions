@@ -25,8 +25,8 @@ STORE = {
                     "jarUrl": f"{BASE}/apk/yurimoonsub.jar",
                 },
                 "extensionLib": "1.6",
-                "versionCode": "106001",
-                "versionName": "1.6.1",
+                "versionCode": "106002",
+                "versionName": "1.6.2",
                 "contentWarning": "CONTENT_WARNING_NSFW",
                 "sources": [
                     {
@@ -46,8 +46,8 @@ STORE = {
                     "jarUrl": f"{BASE}/apk/nijitranslations.jar",
                 },
                 "extensionLib": "1.6",
-                "versionCode": "106002",
-                "versionName": "1.6.2",
+                "versionCode": "106003",
+                "versionName": "1.6.3",
                 "contentWarning": "CONTENT_WARNING_NSFW",
                 "sources": [
                     {
@@ -67,8 +67,8 @@ STORE = {
                     "jarUrl": f"{BASE}/apk/yurivan.jar",
                 },
                 "extensionLib": "1.6",
-                "versionCode": "106001",
-                "versionName": "1.6.1",
+                "versionCode": "106002",
+                "versionName": "1.6.2",
                 "contentWarning": "CONTENT_WARNING_NSFW",
                 "sources": [
                     {
