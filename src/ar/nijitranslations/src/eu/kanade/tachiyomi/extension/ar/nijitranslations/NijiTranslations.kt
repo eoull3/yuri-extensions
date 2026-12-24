@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.delay
 import okhttp3.FormBody
 import okhttp3.Headers
 import okhttp3.Request
@@ -68,25 +69,50 @@ class NijiTranslations : HttpSource() {
     ): MangasPage {
         val mangas = mutableListOf<SManga>()
         val seen = mutableSetOf<String>()
-        var sitePage = (page - 1) * SITE_PAGES_PER_APP_PAGE + 1
+        val firstSitePage = (page - 1) * SITE_PAGES_PER_APP_PAGE + 1
         var hasNext = false
+        var firstError: Exception? = null
         for (i in 0 until SITE_PAGES_PER_APP_PAGE) {
+            val sitePage = firstSitePage + i
+            if (i > 0) delay(PAGE_DELAY_MS)
             val doc = try {
-                getDocument(urlForSitePage(sitePage))
+                getDocumentWithRetry(urlForSitePage(sitePage))
             } catch (e: Exception) {
-                // Past the last site page (404) or a transient failure after
-                // some pages already loaded: return what we have.
-                if (mangas.isEmpty()) throw e
+                // A single site page failing (the site's Mod_Security
+                // intermittently answers 406, and TLS errors happen on
+                // device) must not silently truncate the whole listing to
+                // the first page's handful of manga: skip that page and
+                // keep aggregating the rest.
+                if (firstError == null) firstError = e
+                continue
+            }
+            if (doc.select("div.page-item-detail").isEmpty()) {
+                // Past the last site page: nothing more to aggregate.
                 hasNext = false
                 break
             }
             val (items, next) = parseListing(doc, sitePage)
             items.filter { seen.add(it.url) }.forEach(mangas::add)
             hasNext = next
-            if (!next) break
-            sitePage++
+            // Do not stop early on pagination parsing: page 1's title has
+            // no «من N» total, so keep fetching until the site pages run
+            // out or the per-app-page budget is spent.
         }
+        if (mangas.isEmpty() && firstError != null) throw firstError
         return MangasPage(mangas, hasNext)
+    }
+
+    private suspend fun getDocumentWithRetry(url: String): Document {
+        var lastError: Exception? = null
+        for (attempt in 0 until PAGE_ATTEMPTS) {
+            try {
+                return getDocument(url)
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt < PAGE_ATTEMPTS - 1) delay(RETRY_DELAY_MS * (attempt + 1))
+            }
+        }
+        throw lastError ?: Exception("تعذّر تحميل الصفحة")
     }
 
     private fun parseListing(doc: Document, page: Int): Pair<List<SManga>, Boolean> {
@@ -297,6 +323,9 @@ class NijiTranslations : HttpSource() {
 
     companion object {
         private const val SITE_PAGES_PER_APP_PAGE = 10
+        private const val PAGE_ATTEMPTS = 3
+        private const val PAGE_DELAY_MS = 350L
+        private const val RETRY_DELAY_MS = 700L
         private val TOTAL_PAGES_REGEX = Regex("""من\s+(\d+)""")
         private const val ANIME_GENRE = "أنمي"
         private val CHAPTER_NUMBER_REGEX = Regex("""(\d+(?:\.\d+)?)""")
