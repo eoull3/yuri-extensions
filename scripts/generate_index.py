@@ -157,6 +157,21 @@ def encode_store(store: dict) -> bytes:
 def main() -> None:
     repo_dir = pathlib.Path(__file__).resolve().parent.parent / "repo"
     repo_dir.mkdir(parents=True, exist_ok=True)
+    # Only list extensions whose files were actually built/published, so the
+    # index never points at missing APK/JAR/icon files.
+    extensions = []
+    for ext in STORE["extensionList"]["extensions"]:
+        resources = ext["resources"]
+        paths = [
+            repo_dir / "apk" / pathlib.PurePosixPath(resources["apkUrl"]).name,
+            repo_dir / "apk" / pathlib.PurePosixPath(resources["jarUrl"]).name,
+            repo_dir / "icon" / pathlib.PurePosixPath(resources["iconUrl"]).name,
+        ]
+        if all(p.is_file() for p in paths):
+            extensions.append(ext)
+        else:
+            print("skipping", ext["name"], "(files not built yet)")
+    STORE["extensionList"]["extensions"] = extensions
     (repo_dir / "index.json").write_text(
         json.dumps(STORE, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
