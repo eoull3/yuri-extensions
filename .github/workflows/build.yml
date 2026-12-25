@@ -48,57 +48,10 @@ jobs:
           keyPassword=$PASS
           EOF
           echo "KEY_PASS=$PASS" >> "$GITHUB_ENV"
+      - name: Generate launcher icons (original site logos)
+        run: python3 scripts/generate_icons.py "$GITHUB_WORKSPACE"
       - name: Build APKs
         run: |
           curl -sL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
-          /tmp/gradle-8.14.3/bin/gradle \
-            :src:ar:yurimoonsub:assembleRelease \
-            :src:ar:nijitranslations:assembleRelease \
-            :src:ar:yurivan:assembleRelease --no-daemon
-      - name: Package JARs and publish repo files
-        run: |
-          set -e
-          mkdir -p repo/apk repo/icon
-          for MOD in yurimoonsub nijitranslations yurivan; do
-            APK=$(find "src/ar/$MOD/build/outputs/apk/release" -name '*.apk' | head -1)
-            cp "$APK" "repo/apk/$MOD.apk"
-            cp "src/ar/$MOD/res/mipmap-xxxhdpi/ic_launcher.png" "repo/icon/$MOD.png"
-            WORK=$(mktemp -d)
-            mkdir -p "$WORK/jar"
-            CLASSES=$(find "src/ar/$MOD/build" -type d -path '*kotlin-classes/release' | head -1)
-            cp -r "$CLASSES"/* "$WORK/jar/"
-            MOD="$MOD" python3 - <<'PY'
-          import os, pathlib
-          mod = os.environ["MOD"]
-          s = pathlib.Path(f"src/ar/{mod}/AndroidManifest.xml").read_text()
-          s = s.replace(
-              '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" '
-              f'package="eu.kanade.tachiyomi.extension.ar.{mod}" '
-              'android:versionCode="106001" android:versionName="1.6.1">\n'
-              '    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />',
-          )
-          pathlib.Path("/tmp/jar-manifest.xml").write_text(s)
-          PY
-            cp /tmp/jar-manifest.xml "$WORK/jar/AndroidManifest.xml"
-            cp -r "src/ar/$MOD/res" "$WORK/jar/"
-            (cd "$WORK/jar" && unzip -qo "$GITHUB_WORKSPACE/$APK" resources.arsc)
-            jar --create --file "$WORK/unsigned.jar" -C "$WORK/jar" .
-            jarsigner -keystore signingkey.jks -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
-              -signedjar "repo/apk/$MOD.jar" "$WORK/unsigned.jar" yuri-ext
-          done
-          FINGERPRINT=$(keytool -list -v -keystore signingkey.jks -storepass "$KEY_PASS" \
-            | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | tr -d ':' | tr 'A-F' 'a-f')
-          SIGNING_KEY_FINGERPRINT="$FINGERPRINT" python3 scripts/generate_index.py
-      - name: Commit published files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add repo/
-          if git diff --cached --quiet; then
-            echo "No changes to publish"
-          else
-            git commit -m "Publish extension repository files"
-            git push
-          fi
+          /tmp/gradle-8.14
