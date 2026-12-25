@@ -79,6 +79,27 @@ STORE = {
                     }
                 ],
             },
+            {
+                "name": "Rocks Manga",
+                "packageName": "eu.kanade.tachiyomi.extension.ar.rocksmanga",
+                "resources": {
+                    "apkUrl": f"{BASE}/apk/rocksmanga.apk",
+                    "iconUrl": f"{BASE}/icon/rocksmanga.png",
+                    "jarUrl": f"{BASE}/apk/rocksmanga.jar",
+                },
+                "extensionLib": "1.6",
+                "versionCode": "106001",
+                "versionName": "1.6.1",
+                "contentWarning": "CONTENT_WARNING_MIXED",
+                "sources": [
+                    {
+                        "id": "3301038340499911137",
+                        "name": "Rocks Manga",
+                        "language": "ar",
+                        "homeUrl": "https://rocksmanga.com",
+                    }
+                ],
+            },
         ]
     },
 }
